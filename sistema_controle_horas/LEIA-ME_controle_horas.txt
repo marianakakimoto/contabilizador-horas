@@ -1,0 +1,23 @@
+SISTEMA DE CONTROLE DE HORAS POR PROJETO
+
+COMO USAR
+1. Abra o arquivo "controle_horas_projetos.html" em um navegador, de preferência Google Chrome ou Microsoft Edge.
+2. Cadastre seus projetos na área "Projetos".
+3. Registre as horas pelo cronômetro ou pelo lançamento manual.
+4. Use os filtros para selecionar um projeto ou período.
+5. Clique em "Exportar XLS" ou "Exportar XML". A exportação considera os filtros aplicados.
+
+FUNCIONALIDADES
+- Cadastro, edição e exclusão de projetos.
+- Cliente/setor, valor por hora e identificação por cor.
+- Cronômetro com recuperação após atualização da página.
+- Lançamentos manuais com desconto de intervalo.
+- Edição e exclusão de lançamentos.
+- Resumo diário, mensal e do período filtrado.
+- Cálculo estimado por valor/hora.
+- Exportação XML e XLS compatível com Excel.
+- Backup e restauração em JSON.
+- Armazenamento local no navegador.
+
+IMPORTANTE
+Os dados ficam salvos no navegador e no computador em que o sistema foi utilizado. Limpar os dados do navegador pode apagar os registros. Faça backups em JSON periodicamente.

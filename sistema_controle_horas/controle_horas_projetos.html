@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Horas por Projeto</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #15803d;
+      --danger: #dc2626;
+      --warning: #b45309;
+      --border: #dbe1e8;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white;
+      padding: 26px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    header .wrap, main { max-width: 1240px; margin: 0 auto; }
+    header h1 { margin: 0 0 6px; font-size: clamp(1.55rem, 3vw, 2.3rem); }
+    header p { margin: 0; opacity: .9; }
+
+    main { padding: 22px 16px 40px; }
+    .grid { display: grid; gap: 18px; }
+    .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+    .two-cols { grid-template-columns: 1.05fr .95fr; margin-bottom: 18px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .summary-card small { color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    .summary-card strong { display: block; margin-top: 7px; font-size: 1.65rem; }
+    .summary-card span { display: block; color: var(--muted); margin-top: 5px; font-size: .88rem; }
+
+    h2 { font-size: 1.16rem; margin: 0 0 14px; }
+    h3 { font-size: 1rem; margin: 18px 0 10px; }
+
+    label { display: block; font-size: .86rem; font-weight: 700; margin-bottom: 6px; }
+    input, select, textarea, button {
+      width: 100%;
+      font: inherit;
+    }
+
+    input, select, textarea {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: white;
+      color: var(--text);
+      padding: 10px 11px;
+      outline: none;
+      transition: .15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+    }
+
+    textarea { resize: vertical; min-height: 76px; }
+    .fields { display: grid; gap: 12px; }
+    .fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .fields.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .full { grid-column: 1 / -1; }
+
+    button {
+      border: none;
+      border-radius: 9px;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-weight: 800;
+      transition: transform .08s ease, filter .15s ease;
+    }
+    button:active { transform: translateY(1px); }
+    button:hover { filter: brightness(.97); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-light { background: #eef2ff; color: #1e40af; }
+    .btn-neutral { background: #e5e7eb; color: #374151; }
+    .btn-warning { background: #fff7ed; color: var(--warning); }
+    .actions { display: flex; gap: 9px; flex-wrap: wrap; }
+    .actions button { width: auto; }
+
+    .timer-box {
+      display: grid;
+      place-items: center;
+      border: 1px dashed #93c5fd;
+      background: #eff6ff;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 13px 0;
+    }
+    .timer-display { font-variant-numeric: tabular-nums; font-size: clamp(2.1rem, 6vw, 3.6rem); font-weight: 900; color: #1e3a8a; }
+    .timer-status { color: var(--muted); margin-top: 5px; text-align: center; }
+
+    .project-list { display: grid; gap: 8px; margin-top: 12px; }
+    .project-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+    }
+    .project-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .project-dot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; }
+    .project-text { min-width: 0; }
+    .project-text strong, .project-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .project-text small { color: var(--muted); margin-top: 2px; }
+    .icon-btn { width: auto; padding: 7px 9px; font-size: .82rem; }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+
+    .table-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; min-width: 850px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; font-size: .8rem; text-transform: uppercase; letter-spacing: .035em; color: #475569; position: sticky; top: 0; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr:last-child td { border-bottom: none; }
+    .nowrap { white-space: nowrap; }
+    .muted { color: var(--muted); }
+    .empty { text-align: center; padding: 30px; color: var(--muted); }
+    .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 8px; background: #eef2ff; font-size: .8rem; font-weight: 800; }
+
+    .footer-note { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 18px; }
+    .message {
+      display: none;
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: 360px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      color: white;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      z-index: 20;
+    }
+    .message.show { display: block; }
+    .message.success { background: var(--success); }
+    .message.error { background: var(--danger); }
+
+    dialog {
+      border: none;
+      border-radius: 14px;
+      width: min(560px, calc(100vw - 30px));
+      box-shadow: 0 25px 60px rgba(0,0,0,.25);
+      padding: 0;
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .58); }
+    .dialog-body { padding: 20px; }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+    .dialog-head h2 { margin: 0; }
+    .close-dialog { width: auto; padding: 6px 10px; background: #e5e7eb; }
+
+    @media (max-width: 900px) {
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-cols { grid-template-columns: 1fr; }
+      .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .summary-grid, .fields.two, .fields.three, .fields.four, .toolbar { grid-template-columns: 1fr; }
+      .actions button { flex: 1 1 100%; }
+      header { padding: 22px 16px; }
+      main { padding-inline: 10px; }
+      .card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Controle de Horas por Projeto</h1>
+      <p>Registre horas, acompanhe totais e exporte os dados em XML ou XLS.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid summary-grid" aria-label="Resumo de horas">
+      <article class="card summary-card">
+        <small>Hoje</small>
+        <strong id="totalToday">00:00</strong>
+        <span>Horas registradas hoje</span>
+      </article>
+      <article class="card summary-card">
+        <small>Este mês</small>
+        <strong id="totalMonth">00:00</strong>
+        <span>Horas registradas no mês</span>
+      </article>
+      <article class="card summary-card">
+        <small>Período filtrado</small>
+        <strong id="totalFiltered">00:00</strong>
+        <span id="filteredCount">0 lançamentos</span>
+      </article>
+      <article class="card summary-card">
+        <small>Valor estimado</small>
+        <strong id="estimatedValue">R$ 0,00</strong>
+        <span>Com base no valor/hora dos projetos</span>
+      </article>
+    </section>
+
+    <section class="grid two-cols">
+      <article class="card">
+        <h2>Cronômetro</h2>
+        <div class="fields two">
+          <div>
+            <label for="timerProject">Projeto</label>
+            <select id="timerProject"></select>
+          </div>
+          <div>
+            <label for="timerDescription">Atividade</label>
+            <input id="timerDescription" type="text" maxlength="180" placeholder="Ex.: conciliação bancária" />
+          </div>
+        </div>
+
+        <div class="timer-box">
+          <div class="timer-display" id="timerDisplay">00:00:00</div>
+          <div class="timer-status" id="timerStatus">Cronômetro parado</div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn-success" id="startTimer">Iniciar</button>
+          <button type="button" class="btn-danger" id="stopTimer" disabled>Parar e salvar</button>
+          <button type="button" class="btn-neutral" id="cancelTimer" disabled>Cancelar</button>
+        </div>
+
+        <h3>Lançamento manual</h3>
+        <form id="manualForm" class="fields three">
+          <div>
+            <label for="manualProject">Projeto</label>
+            <select id="manualProject" required></select>
+          </div>
+          <div>
+            <label for="manualDate">Data</label>
+            <input id="manualDate" type="date" required />
+          </div>
+          <div>
+            <label for="manualBreak">Intervalo (minutos)</label>
+            <input id="manualBreak" type="number" min="0" max="1440" step="1" value="0" />
+          </div>
+          <div>
+            <label for="manualStart">Início</label>
+            <input id="manualStart" type="time" required />
+          </div>
+          <div>
+            <label for="manualEnd">Fim</label>
+            <input id="manualEnd" type="time" required />
+          </div>
+          <div>
+            <label for="manualDescription">Atividade</label>
+            <input id="manualDescription" type="text" maxlength="180" placeholder="Descrição do trabalho" />
+          </div>
+          <div class="full actions">
+            <button type="submit" class="btn-primary">Adicionar lançamento</button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Projetos</h2>
+        <form id="projectForm" class="fields two">
+          <input type="hidden" id="projectId" />
+          <div>
+            <label for="projectName">Nome do projeto</label>
+            <input id="projectName" type="text" maxlength="80" required placeholder="Ex.: Projeto Financeiro" />
+          </div>
+          <div>
+            <label for="projectClient">Cliente ou setor</label>
+            <input id="projectClient" type="text" maxlength="80" placeholder="Ex.: Departamento Financeiro" />
+          </div>
+          <div>
+            <label for="projectRate">Valor por hora (R$)</label>
+            <input id="projectRate" type="number" min="0" step="0.01" value="0" />
+          </div>
+          <div>
+            <label for="projectColor">Cor</label>
+            <input id="projectColor" type="color" value="#2563eb" />
+          </div>
+          <div class="full actions">
+            <button type="submit" class="btn-primary" id="saveProject">Salvar projeto</button>
+            <button type="button" class="btn-neutral" id="cancelProjectEdit" hidden>Cancelar edição</button>
+          </div>
+        </form>
+        <div class="project-list" id="projectList"></div>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Lançamentos</h2>
+      <div class="toolbar">
+        <div>
+          <label for="filterProject">Projeto</label>
+          <select id="filterProject"></select>
+        </div>
+        <div>
+          <label for="filterStart">Data inicial</label>
+          <input id="filterStart" type="date" />
+        </div>
+        <div>
+          <label for="filterEnd">Data final</label>
+          <input id="filterEnd" type="date" />
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-light" id="clearFilters">Limpar filtros</button>
+        </div>
+      </div>
+
+      <div class="actions" style="margin-bottom: 14px;">
+        <button type="button" class="btn-success" id="exportXls">Exportar XLS</button>
+        <button type="button" class="btn-primary" id="exportXml">Exportar XML</button>
+        <button type="button" class="btn-neutral" id="backupJson">Backup JSON</button>
+        <button type="button" class="btn-warning" id="restoreJson">Restaurar backup</button>
+        <input type="file" id="restoreFile" accept="application/json,.json" hidden />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Projeto</th>
+              <th>Cliente/Setor</th>
+              <th>Atividade</th>
+              <th>Início</th>
+              <th>Fim</th>
+              <th>Intervalo</th>
+              <th>Duração</th>
+              <th>Valor</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="entriesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footer-note">Os dados ficam salvos apenas neste navegador. Gere backups periodicamente para evitar perdas.</p>
+  </main>
+
+  <dialog id="editEntryDialog">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <h2>Editar lançamento</h2>
+        <button type="button" class="close-dialog" id="closeEditDialog">Fechar</button>
+      </div>
+      <form id="editEntryForm" class="fields two">
+        <input type="hidden" id="editEntryId" />
+        <div>
+          <label for="editProject">Projeto</label>
+          <select id="editProject" required></select>
+        </div>
+        <div>
+          <label for="editDate">Data</label>
+          <input id="editDate" type="date" required />
+        </div>
+        <div>
+          <label for="editStart">Início</label>
+          <input id="editStart" type="time" required />
+        </div>
+        <div>
+          <label for="editEnd">Fim</label>
+          <input id="editEnd" type="time" required />
+        </div>
+        <div>
+          <label for="editBreak">Intervalo (minutos)</label>
+          <input id="editBreak" type="number" min="0" max="1440" step="1" value="0" />
+        </div>
+        <div>
+          <label for="editDescription">Atividade</label>
+          <input id="editDescription" type="text" maxlength="180" />
+        </div>
+        <div class="full actions">
+          <button type="submit" class="btn-primary">Salvar alterações</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="message" id="message" role="status"></div>
+
+  <script>
+    'use strict';
+
+    const STORAGE_KEY = 'controle_horas_projetos_v1';
+    const TIMER_KEY = 'controle_horas_timer_v1';
+
+    const state = {
+      projects: [],
+      entries: [],
+      timer: null,
+      filteredEntries: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const refs = {
+      totalToday: $('totalToday'), totalMonth: $('totalMonth'), totalFiltered: $('totalFiltered'),
+      filteredCount: $('filteredCount'), estimatedValue: $('estimatedValue'),
+      timerProject: $('timerProject'), timerDescription: $('timerDescription'), timerDisplay: $('timerDisplay'),
+      timerStatus: $('timerStatus'), startTimer: $('startTimer'), stopTimer: $('stopTimer'), cancelTimer: $('cancelTimer'),
+      manualForm: $('manualForm'), manualProject: $('manualProject'), manualDate: $('manualDate'),
+      manualStart: $('manualStart'), manualEnd: $('manualEnd'), manualBreak: $('manualBreak'), manualDescription: $('manualDescription'),
+      projectForm: $('projectForm'), projectId: $('projectId'), projectName: $('projectName'), projectClient: $('projectClient'),
+      projectRate: $('projectRate'), projectColor: $('projectColor'), saveProject: $('saveProject'),
+      cancelProjectEdit: $('cancelProjectEdit'), projectList: $('projectList'),
+      filterProject: $('filterProject'), filterStart: $('filterStart'), filterEnd: $('filterEnd'), clearFilters: $('clearFilters'),
+      entriesBody: $('entriesBody'), exportXls: $('exportXls'), exportXml: $('exportXml'), backupJson: $('backupJson'),
+      restoreJson: $('restoreJson'), restoreFile: $('restoreFile'), message: $('message'),
+      editEntryDialog: $('editEntryDialog'), closeEditDialog: $('closeEditDialog'), editEntryForm: $('editEntryForm'),
+      editEntryId: $('editEntryId'), editProject: $('editProject'), editDate: $('editDate'), editStart: $('editStart'),
+      editEnd: $('editEnd'), editBreak: $('editBreak'), editDescription: $('editDescription')
+    };
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+    }
+
+    function localDateISO(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatDuration(minutes) {
+      const safe = Math.max(0, Math.round(Number(minutes) || 0));
+      const h = Math.floor(safe / 60);
+      const m = safe % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatClock(totalSeconds) {
+      const safe = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(safe / 3600);
+      const m = Math.floor((safe % 3600) / 60);
+      const s = safe % 60;
+      return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function formatMoney(value) {
+      return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function sanitizeText(value) {
+      return String(value ?? '').replace(/[<>]/g, '');
+    }
+
+    function xmlEscape(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function htmlEscape(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function parseTimeToMinutes(time) {
+      if (!time || !/^\d{2}:\d{2}$/.test(time)) return null;
+      const [h, m] = time.split(':').map(Number);
+      if (h > 23 || m > 59) return null;
+      return h * 60 + m;
+    }
+
+    function durationBetween(start, end, breakMinutes = 0) {
+      const startMin = parseTimeToMinutes(start);
+      const endMin = parseTimeToMinutes(end);
+      if (startMin === null || endMin === null) return null;
+      let total = endMin - startMin;
+      if (total < 0) total += 1440;
+      total -= Number(breakMinutes || 0);
+      return total;
+    }
+
+    function showMessage(text, type = 'success') {
+      refs.message.textContent = text;
+      refs.message.className = `message show ${type}`;
+      clearTimeout(showMessage.timeout);
+      showMessage.timeout = setTimeout(() => refs.message.className = 'message', 2800);
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ projects: state.projects, entries: state.entries }));
+    }
+
+    function saveTimer() {
+      if (state.timer) localStorage.setItem(TIMER_KEY, JSON.stringify(state.timer));
+      else localStorage.removeItem(TIMER_KEY);
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        state.projects = Array.isArray(saved.projects) ? saved.projects : [];
+        state.entries = Array.isArray(saved.entries) ? saved.entries : [];
+      } catch {
+        state.projects = [];
+        state.entries = [];
+      }
+
+      try {
+        const savedTimer = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null');
+        if (savedTimer && savedTimer.projectId && savedTimer.startedAt) state.timer = savedTimer;
+      } catch {
+        state.timer = null;
+      }
+    }
+
+    function getProject(projectId) {
+      return state.projects.find(p => p.id === projectId) || null;
+    }
+
+    function renderProjectOptions() {
+      const currentValues = {
+        timer: refs.timerProject.value,
+        manual: refs.manualProject.value,
+        filter: refs.filterProject.value,
+        edit: refs.editProject.value
+      };
+      const options = state.projects
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .map(p => `<option value="${htmlEscape(p.id)}">${htmlEscape(p.name)}</option>`)
+        .join('');
+
+      refs.timerProject.innerHTML = state.projects.length ? `<option value="">Selecione</option>${options}` : '<option value="">Cadastre um projeto</option>';
+      refs.manualProject.innerHTML = state.projects.length ? `<option value="">Selecione</option>${options}` : '<option value="">Cadastre um projeto</option>';
+      refs.editProject.innerHTML = state.projects.length ? options : '<option value="">Cadastre um projeto</option>';
+      refs.filterProject.innerHTML = `<option value="">Todos os projetos</option>${options}`;
+
+      for (const [key, value] of Object.entries(currentValues)) {
+        const el = key === 'timer' ? refs.timerProject : key === 'manual' ? refs.manualProject : key === 'filter' ? refs.filterProject : refs.editProject;
+        if ([...el.options].some(o => o.value === value)) el.value = value;
+      }
+      if (state.timer) refs.timerProject.value = state.timer.projectId;
+    }
+
+    function renderProjects() {
+      if (!state.projects.length) {
+        refs.projectList.innerHTML = '<div class="empty">Nenhum projeto cadastrado.</div>';
+        return;
+      }
+
+      refs.projectList.innerHTML = state.projects
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .map(p => `
+          <div class="project-item">
+            <div class="project-info">
+              <span class="project-dot" style="background:${htmlEscape(p.color || '#2563eb')}"></span>
+              <div class="project-text">
+                <strong>${htmlEscape(p.name)}</strong>
+                <small>${htmlEscape(p.client || 'Sem cliente/setor')} · ${formatMoney(p.rate || 0)}/h</small>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn-light icon-btn" data-action="edit-project" data-id="${htmlEscape(p.id)}">Editar</button>
+              <button type="button" class="btn-danger icon-btn" data-action="delete-project" data-id="${htmlEscape(p.id)}">Excluir</button>
+            </div>
+          </div>`).join('');
+    }
+
+    function getFilteredEntries() {
+      const projectId = refs.filterProject.value;
+      const start = refs.filterStart.value;
+      const end = refs.filterEnd.value;
+      return state.entries
+        .filter(e => !projectId || e.projectId === projectId)
+        .filter(e => !start || e.date >= start)
+        .filter(e => !end || e.date <= end)
+        .sort((a, b) => `${b.date} ${b.start}`.localeCompare(`${a.date} ${a.start}`));
+    }
+
+    function entryValue(entry) {
+      const project = getProject(entry.projectId);
+      return (Number(entry.durationMinutes || 0) / 60) * Number(project?.rate || 0);
+    }
+
+    function renderEntries() {
+      state.filteredEntries = getFilteredEntries();
+      if (!state.filteredEntries.length) {
+        refs.entriesBody.innerHTML = '<tr><td colspan="10" class="empty">Nenhum lançamento encontrado.</td></tr>';
+      } else {
+        refs.entriesBody.innerHTML = state.filteredEntries.map(e => {
+          const p = getProject(e.projectId);
+          return `<tr>
+            <td class="nowrap">${formatDate(e.date)}</td>
+            <td><span class="badge"><span class="project-dot" style="background:${htmlEscape(p?.color || '#94a3b8')}"></span>${htmlEscape(p?.name || 'Projeto removido')}</span></td>
+            <td>${htmlEscape(p?.client || '')}</td>
+            <td>${htmlEscape(e.description || '')}</td>
+            <td class="nowrap">${htmlEscape(e.start || '')}</td>
+            <td class="nowrap">${htmlEscape(e.end || '')}</td>
+            <td class="nowrap">${Number(e.breakMinutes || 0)} min</td>
+            <td class="nowrap"><strong>${formatDuration(e.durationMinutes)}</strong></td>
+            <td class="nowrap">${formatMoney(entryValue(e))}</td>
+            <td class="nowrap">
+              <button type="button" class="btn-light icon-btn" data-action="edit-entry" data-id="${htmlEscape(e.id)}">Editar</button>
+              <button type="button" class="btn-danger icon-btn" data-action="delete-entry" data-id="${htmlEscape(e.id)}">Excluir</button>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const today = localDateISO();
+      const now = new Date();
+      const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const totalToday = state.entries.filter(e => e.date === today).reduce((s, e) => s + Number(e.durationMinutes || 0), 0);
+      const totalMonth = state.entries.filter(e => e.date.startsWith(monthPrefix)).reduce((s, e) => s + Number(e.durationMinutes || 0), 0);
+      const totalFiltered = state.filteredEntries.reduce((s, e) => s + Number(e.durationMinutes || 0), 0);
+      const valueFiltered = state.filteredEntries.reduce((s, e) => s + entryValue(e), 0);
+
+      refs.totalToday.textContent = formatDuration(totalToday);
+      refs.totalMonth.textContent = formatDuration(totalMonth);
+      refs.totalFiltered.textContent = formatDuration(totalFiltered);
+      refs.filteredCount.textContent = `${state.filteredEntries.length} ${state.filteredEntries.length === 1 ? 'lançamento' : 'lançamentos'}`;
+      refs.estimatedValue.textContent = formatMoney(valueFiltered);
+    }
+
+    function renderTimer() {
+      const active = Boolean(state.timer);
+      refs.startTimer.disabled = active || !state.projects.length;
+      refs.stopTimer.disabled = !active;
+      refs.cancelTimer.disabled = !active;
+      refs.timerProject.disabled = active;
+      refs.timerDescription.disabled = active;
+
+      if (!active) {
+        refs.timerDisplay.textContent = '00:00:00';
+        refs.timerStatus.textContent = state.projects.length ? 'Cronômetro parado' : 'Cadastre um projeto para iniciar';
+        return;
+      }
+      const elapsed = Math.max(0, Math.floor((Date.now() - new Date(state.timer.startedAt).getTime()) / 1000));
+      refs.timerDisplay.textContent = formatClock(elapsed);
+      const project = getProject(state.timer.projectId);
+      refs.timerStatus.textContent = `Em andamento: ${project?.name || 'Projeto'} desde ${new Date(state.timer.startedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    function renderAll() {
+      renderProjectOptions();
+      renderProjects();
+      renderEntries();
+      renderTimer();
+    }
+
+    function resetProjectForm() {
+      refs.projectForm.reset();
+      refs.projectId.value = '';
+      refs.projectRate.value = '0';
+      refs.projectColor.value = '#2563eb';
+      refs.saveProject.textContent = 'Salvar projeto';
+      refs.cancelProjectEdit.hidden = true;
+    }
+
+    refs.projectForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const id = refs.projectId.value;
+      const project = {
+        id: id || uid('proj'),
+        name: sanitizeText(refs.projectName.value.trim()),
+        client: sanitizeText(refs.projectClient.value.trim()),
+        rate: Math.max(0, Number(refs.projectRate.value || 0)),
+        color: refs.projectColor.value || '#2563eb'
+      };
+      if (!project.name) return showMessage('Informe o nome do projeto.', 'error');
+
+      if (id) {
+        const index = state.projects.findIndex(p => p.id === id);
+        if (index >= 0) state.projects[index] = project;
+        showMessage('Projeto atualizado.');
+      } else {
+        state.projects.push(project);
+        showMessage('Projeto cadastrado.');
+      }
+      saveState();
+      resetProjectForm();
+      renderAll();
+    });
+
+    refs.cancelProjectEdit.addEventListener('click', resetProjectForm);
+
+    refs.projectList.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      const id = button.dataset.id;
+      const project = getProject(id);
+      if (!project) return;
+
+      if (button.dataset.action === 'edit-project') {
+        refs.projectId.value = project.id;
+        refs.projectName.value = project.name;
+        refs.projectClient.value = project.client || '';
+        refs.projectRate.value = project.rate || 0;
+        refs.projectColor.value = project.color || '#2563eb';
+        refs.saveProject.textContent = 'Atualizar projeto';
+        refs.cancelProjectEdit.hidden = false;
+        refs.projectName.focus();
+      }
+
+      if (button.dataset.action === 'delete-project') {
+        const hasEntries = state.entries.some(e => e.projectId === id);
+        if (hasEntries) return showMessage('Este projeto possui lançamentos e não pode ser excluído.', 'error');
+        if (state.timer?.projectId === id) return showMessage('Pare ou cancele o cronômetro antes de excluir.', 'error');
+        if (!confirm(`Excluir o projeto "${project.name}"?`)) return;
+        state.projects = state.projects.filter(p => p.id !== id);
+        saveState();
+        renderAll();
+        showMessage('Projeto excluído.');
+      }
+    });
+
+    refs.manualForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const duration = durationBetween(refs.manualStart.value, refs.manualEnd.value, refs.manualBreak.value);
+      if (!refs.manualProject.value) return showMessage('Selecione um projeto.', 'error');
+      if (duration === null || duration <= 0) return showMessage('O período informado deve resultar em uma duração maior que zero.', 'error');
+
+      state.entries.push({
+        id: uid('entry'),
+        projectId: refs.manualProject.value,
+        date: refs.manualDate.value,
+        start: refs.manualStart.value,
+        end: refs.manualEnd.value,
+        breakMinutes: Math.max(0, Number(refs.manualBreak.value || 0)),
+        durationMinutes: duration,
+        description: sanitizeText(refs.manualDescription.value.trim()),
+        source: 'manual',
+        createdAt: new Date().toISOString()
+      });
+      saveState();
+      refs.manualStart.value = '';
+      refs.manualEnd.value = '';
+      refs.manualBreak.value = '0';
+      refs.manualDescription.value = '';
+      renderEntries();
+      showMessage('Lançamento adicionado.');
+    });
+
+    refs.startTimer.addEventListener('click', () => {
+      if (!refs.timerProject.value) return showMessage('Selecione um projeto.', 'error');
+      state.timer = {
+        projectId: refs.timerProject.value,
+        description: sanitizeText(refs.timerDescription.value.trim()),
+        startedAt: new Date().toISOString()
+      };
+      saveTimer();
+      renderTimer();
+      showMessage('Cronômetro iniciado.');
+    });
+
+    refs.stopTimer.addEventListener('click', () => {
+      if (!state.timer) return;
+      const startedAt = new Date(state.timer.startedAt);
+      const endedAt = new Date();
+      const durationMinutes = Math.max(1, Math.round((endedAt - startedAt) / 60000));
+      state.entries.push({
+        id: uid('entry'),
+        projectId: state.timer.projectId,
+        date: localDateISO(startedAt),
+        start: startedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false }),
+        end: endedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false }),
+        breakMinutes: 0,
+        durationMinutes,
+        description: state.timer.description,
+        source: 'timer',
+        createdAt: new Date().toISOString()
+      });
+      state.timer = null;
+      saveTimer();
+      saveState();
+      refs.timerDescription.value = '';
+      renderAll();
+      showMessage('Cronômetro finalizado e horas salvas.');
+    });
+
+    refs.cancelTimer.addEventListener('click', () => {
+      if (!state.timer) return;
+      if (!confirm('Cancelar o cronômetro sem salvar as horas?')) return;
+      state.timer = null;
+      saveTimer();
+      renderTimer();
+      showMessage('Cronômetro cancelado.');
+    });
+
+    function openEditEntry(id) {
+      const entry = state.entries.find(e => e.id === id);
+      if (!entry) return;
+      refs.editEntryId.value = entry.id;
+      refs.editProject.value = entry.projectId;
+      refs.editDate.value = entry.date;
+      refs.editStart.value = entry.start;
+      refs.editEnd.value = entry.end;
+      refs.editBreak.value = Number(entry.breakMinutes || 0);
+      refs.editDescription.value = entry.description || '';
+      refs.editEntryDialog.showModal();
+    }
+
+    refs.entriesBody.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      const id = button.dataset.id;
+      if (button.dataset.action === 'edit-entry') openEditEntry(id);
+      if (button.dataset.action === 'delete-entry') {
+        if (!confirm('Excluir este lançamento?')) return;
+        state.entries = state.entries.filter(e => e.id !== id);
+        saveState();
+        renderEntries();
+        showMessage('Lançamento excluído.');
+      }
+    });
+
+    refs.editEntryForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const id = refs.editEntryId.value;
+      const index = state.entries.findIndex(e => e.id === id);
+      if (index < 0) return;
+      const duration = durationBetween(refs.editStart.value, refs.editEnd.value, refs.editBreak.value);
+      if (duration === null || duration <= 0) return showMessage('O período informado deve resultar em uma duração maior que zero.', 'error');
+      state.entries[index] = {
+        ...state.entries[index],
+        projectId: refs.editProject.value,
+        date: refs.editDate.value,
+        start: refs.editStart.value,
+        end: refs.editEnd.value,
+        breakMinutes: Math.max(0, Number(refs.editBreak.value || 0)),
+        durationMinutes: duration,
+        description: sanitizeText(refs.editDescription.value.trim()),
+        updatedAt: new Date().toISOString()
+      };
+      saveState();
+      refs.editEntryDialog.close();
+      renderEntries();
+      showMessage('Lançamento atualizado.');
+    });
+
+    refs.closeEditDialog.addEventListener('click', () => refs.editEntryDialog.close());
+    refs.editEntryDialog.addEventListener('click', (event) => {
+      if (event.target === refs.editEntryDialog) refs.editEntryDialog.close();
+    });
+
+    [refs.filterProject, refs.filterStart, refs.filterEnd].forEach(el => el.addEventListener('change', renderEntries));
+    refs.clearFilters.addEventListener('click', () => {
+      refs.filterProject.value = '';
+      refs.filterStart.value = '';
+      refs.filterEnd.value = '';
+      renderEntries();
+    });
+
+    function downloadBlob(content, mime, filename) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportRows() {
+      return getFilteredEntries().map(e => {
+        const p = getProject(e.projectId);
+        return {
+          data: formatDate(e.date),
+          dataISO: e.date,
+          projeto: p?.name || 'Projeto removido',
+          cliente: p?.client || '',
+          atividade: e.description || '',
+          inicio: e.start || '',
+          fim: e.end || '',
+          intervaloMinutos: Number(e.breakMinutes || 0),
+          duracao: formatDuration(e.durationMinutes),
+          minutos: Number(e.durationMinutes || 0),
+          horasDecimais: (Number(e.durationMinutes || 0) / 60).toFixed(2),
+          valorHora: Number(p?.rate || 0).toFixed(2),
+          valorTotal: entryValue(e).toFixed(2),
+          origem: e.source === 'timer' ? 'Cronômetro' : 'Manual'
+        };
+      });
+    }
+
+    refs.exportXml.addEventListener('click', () => {
+      const rows = exportRows();
+      if (!rows.length) return showMessage('Não há lançamentos para exportar.', 'error');
+      const totalMinutes = rows.reduce((s, r) => s + r.minutos, 0);
+      const totalValue = rows.reduce((s, r) => s + Number(r.valorTotal), 0);
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+        `<controleHoras geradoEm="${xmlEscape(new Date().toISOString())}">\n` +
+        `  <resumo>\n` +
+        `    <quantidade>${rows.length}</quantidade>\n` +
+        `    <totalMinutos>${totalMinutes}</totalMinutos>\n` +
+        `    <totalHoras>${xmlEscape((totalMinutes / 60).toFixed(2))}</totalHoras>\n` +
+        `    <valorEstimado>${xmlEscape(totalValue.toFixed(2))}</valorEstimado>\n` +
+        `  </resumo>\n` +
+        `  <lancamentos>\n` + rows.map((r, i) =>
+          `    <lancamento numero="${i + 1}">\n` +
+          `      <data>${xmlEscape(r.dataISO)}</data>\n` +
+          `      <projeto>${xmlEscape(r.projeto)}</projeto>\n` +
+          `      <clienteSetor>${xmlEscape(r.cliente)}</clienteSetor>\n` +
+          `      <atividade>${xmlEscape(r.atividade)}</atividade>\n` +
+          `      <inicio>${xmlEscape(r.inicio)}</inicio>\n` +
+          `      <fim>${xmlEscape(r.fim)}</fim>\n` +
+          `      <intervaloMinutos>${r.intervaloMinutos}</intervaloMinutos>\n` +
+          `      <duracao>${xmlEscape(r.duracao)}</duracao>\n` +
+          `      <minutos>${r.minutos}</minutos>\n` +
+          `      <horasDecimais>${r.horasDecimais}</horasDecimais>\n` +
+          `      <valorHora>${r.valorHora}</valorHora>\n` +
+          `      <valorTotal>${r.valorTotal}</valorTotal>\n` +
+          `      <origem>${xmlEscape(r.origem)}</origem>\n` +
+          `    </lancamento>`
+        ).join('\n') + `\n  </lancamentos>\n</controleHoras>`;
+      downloadBlob(xml, 'application/xml;charset=utf-8', `controle_horas_${localDateISO()}.xml`);
+      showMessage('Arquivo XML exportado.');
+    });
+
+    refs.exportXls.addEventListener('click', () => {
+      const rows = exportRows();
+      if (!rows.length) return showMessage('Não há lançamentos para exportar.', 'error');
+      const totalMinutes = rows.reduce((s, r) => s + r.minutos, 0);
+      const totalValue = rows.reduce((s, r) => s + Number(r.valorTotal), 0);
+      const tableRows = rows.map(r => `<tr>
+        <td>${htmlEscape(r.data)}</td><td>${htmlEscape(r.projeto)}</td><td>${htmlEscape(r.cliente)}</td>
+        <td>${htmlEscape(r.atividade)}</td><td>${htmlEscape(r.inicio)}</td><td>${htmlEscape(r.fim)}</td>
+        <td>${r.intervaloMinutos}</td><td>${htmlEscape(r.duracao)}</td><td>${r.horasDecimais}</td>
+        <td>${r.valorHora}</td><td>${r.valorTotal}</td><td>${htmlEscape(r.origem)}</td>
+      </tr>`).join('');
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+        table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt}th,td{border:1px solid #999;padding:6px}th{background:#dbeafe;font-weight:bold}.total{background:#f3f4f6;font-weight:bold}
+      </style></head><body>
+      <table><tr><th colspan="12">Controle de Horas por Projeto</th></tr>
+      <tr><th>Data</th><th>Projeto</th><th>Cliente/Setor</th><th>Atividade</th><th>Início</th><th>Fim</th><th>Intervalo (min)</th><th>Duração</th><th>Horas decimais</th><th>Valor/hora</th><th>Valor total</th><th>Origem</th></tr>
+      ${tableRows}
+      <tr class="total"><td colspan="7">TOTAL</td><td>${formatDuration(totalMinutes)}</td><td>${(totalMinutes / 60).toFixed(2)}</td><td></td><td>${totalValue.toFixed(2)}</td><td></td></tr>
+      </table></body></html>`;
+      downloadBlob('\ufeff' + html, 'application/vnd.ms-excel;charset=utf-8', `controle_horas_${localDateISO()}.xls`);
+      showMessage('Arquivo XLS exportado.');
+    });
+
+    refs.backupJson.addEventListener('click', () => {
+      const backup = JSON.stringify({
+        version: 1,
+        generatedAt: new Date().toISOString(),
+        projects: state.projects,
+        entries: state.entries
+      }, null, 2);
+      downloadBlob(backup, 'application/json;charset=utf-8', `backup_controle_horas_${localDateISO()}.json`);
+      showMessage('Backup gerado.');
+    });
+
+    refs.restoreJson.addEventListener('click', () => refs.restoreFile.click());
+    refs.restoreFile.addEventListener('change', async () => {
+      const file = refs.restoreFile.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!Array.isArray(data.projects) || !Array.isArray(data.entries)) throw new Error('Formato inválido');
+        if (!confirm('Restaurar este backup substituirá os dados atuais. Continuar?')) return;
+        state.projects = data.projects;
+        state.entries = data.entries;
+        saveState();
+        renderAll();
+        showMessage('Backup restaurado.');
+      } catch {
+        showMessage('O arquivo selecionado não é um backup válido.', 'error');
+      } finally {
+        refs.restoreFile.value = '';
+      }
+    });
+
+    window.addEventListener('beforeunload', saveTimer);
+
+    refs.manualDate.value = localDateISO();
+    loadState();
+    renderAll();
+    setInterval(renderTimer, 1000);
+  </script>
+</body>
+</html>
